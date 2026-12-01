@@ -5,7 +5,7 @@ while installing exactly the package versions production runs.
 
 ```
 ddev config --project-type=drupal11      # once per project
-ddev add-on get pragma/ddev-govcms-saas
+ddev add-on get pragmapartners/ddev-govcms-saas
 ddev start                               # builds .govcms/ on first start
 ddev govcms-pull-db && ddev govcms-deploy
 ```

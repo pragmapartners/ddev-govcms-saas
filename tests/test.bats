@@ -8,7 +8,7 @@
 #   bats ./tests/test.bats --filter-tags '!release'
 
 setup_file() {
-  export GITHUB_REPO=pragma/ddev-govcms-saas
+  export GITHUB_REPO=pragmapartners/ddev-govcms-saas
   export GOVCMS_MAJOR="${GOVCMS_MAJOR:-11}"
   export SCAFFOLD_REF="${SCAFFOLD_REF:-develop}"
 }

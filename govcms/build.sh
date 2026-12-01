@@ -23,7 +23,7 @@ fi
 M="$CFG/manifests/$tag"
 [ -f "$M/composer.lock" ] || {
   echo "No manifest for govcms/govcms:$tag in .ddev/govcms/manifests." >&2
-  echo "Update the add-on (ddev add-on get pragma/ddev-govcms-saas) or add one with scripts/govcms-manifest.sh extract." >&2
+  echo "Update the add-on (ddev add-on get pragmapartners/ddev-govcms-saas) or add one with scripts/govcms-manifest.sh extract." >&2
   exit 1
 }
 

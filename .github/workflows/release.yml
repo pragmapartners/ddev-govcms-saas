@@ -1,4 +1,4 @@
-# Cut a release after tests pass on main, so `ddev add-on get pragma/ddev-govcms-saas`
+# Cut a release after tests pass on main, so `ddev add-on get pragmapartners/ddev-govcms-saas`
 # always installs the latest accepted GovCMS build.
 name: release
 on:
