@@ -30,7 +30,7 @@ default:
     # 'save screenshot' steps used by GovCMS's scaffold features.
     DrevOps\BehatScreenshotExtension:
       dir: '%paths.base%/screenshots'
-      fail: true
+      on_failed: true
       purge: false
     DrevOps\BehatFormatProgressFail\FormatExtension: ~
     Drupal\DrupalExtension:
