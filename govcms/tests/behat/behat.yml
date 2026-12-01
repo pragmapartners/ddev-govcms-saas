@@ -1,0 +1,48 @@
+# #ddev-generated
+# Behat config for GovCMS SaaS on DDEV. Plays the role of the behat.yml that
+# GovCMS's test container provides; the project's features, screenshots and
+# phpunit tests are linked in from the project repo by build.sh.
+default:
+  autoload: [ '%paths.base%/bootstrap' ]
+  gherkin:
+    filters:
+      tags: "~@skipped"
+  suites:
+    default:
+      paths: [ '%paths.base%/features' ]
+      contexts:
+        - FeatureContext
+        - Drupal\DrupalExtension\Context\DrupalContext
+        - Drupal\DrupalExtension\Context\MinkContext
+        - Drupal\DrupalExtension\Context\MarkupContext
+        - Drupal\DrupalExtension\Context\MessageContext
+        - DrevOps\BehatScreenshotExtension\Context\ScreenshotContext
+  extensions:
+    Drupal\MinkExtension:
+      browserkit_http: ~
+      base_url: http://web
+      files_path: '%paths.base%/fixtures'
+      browser_name: chrome
+      javascript_session: selenium2
+      selenium2:
+        # Service name from the ddev/ddev-selenium-standalone-chrome add-on.
+        wd_host: http://selenium-chrome:4444/wd/hub
+    # 'save screenshot' steps used by GovCMS's scaffold features.
+    DrevOps\BehatScreenshotExtension:
+      dir: '%paths.base%/screenshots'
+      fail: true
+      purge: false
+    DrevOps\BehatFormatProgressFail\FormatExtension: ~
+    Drupal\DrupalExtension:
+      blackbox: ~
+      api_driver: drupal
+      drush_driver: drush
+      drupal:
+        drupal_root: /app/web
+      drush:
+        root: /app/web
+      selectors:
+        message_selector: '.messages'
+        error_message_selector: '.messages.error'
+        success_message_selector: '.messages.status'
+        warning_message_selector: '.messages.warning'

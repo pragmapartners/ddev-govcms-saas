@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#ddev-generated
+## Description: Rebuild the GovCMS codebase in .govcms/ from the pinned manifest
+## Usage: govcms-build
+## Example: ddev govcms-build
+exec /mnt/ddev_config/govcms/build.sh "$@"

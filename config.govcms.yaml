@@ -1,0 +1,32 @@
+#ddev-generated
+# GovCMS SaaS on DDEV. Overrides the project's config.yaml.
+type: drupal11
+docroot: .govcms/web
+composer_root: .govcms
+php_version: "8.4"
+
+# GovCMS runs MariaDB 10.6 (uselagoon/mariadb-10.6-drupal).
+database:
+  type: mariadb
+  version: "10.6"
+
+# settings.php comes from govcms/scaffold-tooling, same as production.
+# DB credentials are supplied by govcms/settings.local.php instead.
+disable_settings_management: true
+
+# Extensions the GovCMS image has that DDEV may not. Confirm with `ddev govcms-parity`.
+webimage_extra_packages:
+  - php${DDEV_PHP_VERSION}-tidy
+
+web_environment:
+  # Tells scaffold-tooling's settings.php this is a non-Lagoon local env.
+  - LAGOON_ENVIRONMENT_TYPE=local
+  - GOVCMS_PROJECT_TYPE=saas
+  - DEV_MODE=false
+  - WEBROOT=web
+  # govcms-* scripts default to /app; the web-build Dockerfile symlinks it.
+  - APP_DIR=/app
+
+hooks:
+  post-start:
+    - exec: /mnt/ddev_config/govcms/build.sh --if-needed

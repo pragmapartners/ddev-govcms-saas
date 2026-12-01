@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+#ddev-generated
+## Description: Run the project's PHPUnit tests (tests/phpunit/tests) with GovCMS's config
+## Usage: govcms-test-phpunit [phpunit args]
+## Example: ddev govcms-test-phpunit
+set -euo pipefail
+cd /app
+vendor/bin/govcms-phpunit --testsuite govcms "$@"

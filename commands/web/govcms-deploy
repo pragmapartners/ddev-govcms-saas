@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+#ddev-generated
+## Description: Run the GovCMS deploy steps (updb, config import, cache rebuild, enable modules)
+## Usage: govcms-deploy
+## Example: ddev govcms-deploy
+set -euo pipefail
+cd /app
+mkdir -p web/sites/default/files/private/tmp
+vendor/bin/govcms-db-update
+vendor/bin/govcms-config-import
+vendor/bin/govcms-cache-rebuild
+vendor/bin/govcms-enable_modules

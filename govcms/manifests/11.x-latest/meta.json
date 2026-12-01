@@ -1,0 +1,10 @@
+{
+  "image": "govcms/govcms:11.x-latest",
+  "digest": "govcms/govcms@sha256:893a49b1ad49951a5120610ac7ca487e7960a02572dad670c718f6ad2752b242",
+  "extracted_at": "2026-12-01T02:19:53Z",
+  "php_version": "8.4.28",
+  "govcms_version": "4.7.1",
+  "drupal_core": "11.4.13",
+  "scaffold_tooling": "6.0.12",
+  "drush": "13.7.6"
+}

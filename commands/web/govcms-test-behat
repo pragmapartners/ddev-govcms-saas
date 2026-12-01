@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+#ddev-generated
+## Description: Run the project's Behat features (tests/behat/features). JS scenarios need ddev/ddev-selenium-standalone-chrome.
+## Usage: govcms-test-behat [behat args]
+## Example: ddev govcms-test-behat
+## Example: ddev govcms-test-behat --tags=@p0
+set -euo pipefail
+cd /app
+vendor/bin/govcms-behat "$@"

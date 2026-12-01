@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+#ddev-generated
+## Description: Lint custom themes with GovCMS's linter (parallel-lint, phpcs Drupal standards, phpmd)
+## Usage: govcms-lint
+## Example: ddev govcms-lint
+set -euo pipefail
+export PATH="/app/vendor/bin:$PATH"
+cd /app
+govcms-lint web/themes/custom

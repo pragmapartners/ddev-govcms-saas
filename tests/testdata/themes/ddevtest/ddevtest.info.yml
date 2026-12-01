@@ -1,0 +1,5 @@
+name: DDEV test
+type: theme
+description: Fixture theme for the add-on's tests.
+core_version_requirement: ^10 || ^11
+base theme: stable9

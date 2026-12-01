@@ -1,0 +1,59 @@
+# Weekly: capture the manifest of each GovCMS image tag we support and open a
+# PR when GovCMS has published a new build. The PR body is the drift report,
+# and the tests workflow runs on the PR before anyone merges it.
+#
+# Needs secret MANIFEST_BOT_TOKEN (a GitHub App token or fine-grained PAT with
+# contents + pull-requests write). PRs opened with the default GITHUB_TOKEN
+# don't trigger other workflows, so the tests would never run on them.
+name: GovCMS manifests
+
+on:
+  schedule:
+    - cron: "17 20 * * 0"   # Mondays 7:17am Sydney (AEDT)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        tag: ["11.x-latest"]     # add pinned tags here if projects use them
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.MANIFEST_BOT_TOKEN }}
+
+      - name: Extract manifest from govcms/govcms:${{ matrix.tag }}
+        run: |
+          dir="govcms/manifests/${{ matrix.tag }}"
+          mkdir -p /tmp/new
+          bash scripts/govcms-manifest.sh extract "${{ matrix.tag }}" /tmp/new
+          if [ -f "$dir/composer.lock" ]; then
+            bash scripts/govcms-manifest.sh compare "$dir/composer.lock" /tmp/new/composer.lock > /tmp/report.txt || true
+          else
+            echo "First capture for ${{ matrix.tag }}." > /tmp/report.txt
+          fi
+          rm -rf "$dir" && mkdir -p "$(dirname "$dir")" && cp -R /tmp/new "$dir"
+
+      - name: Open PR if anything changed
+        env:
+          GH_TOKEN: ${{ secrets.MANIFEST_BOT_TOKEN }}
+        run: |
+          git add -N govcms/manifests
+          git diff --quiet -- govcms/manifests && { echo "No change."; exit 0; }
+          # Close any older, unmerged manifest PR for this tag; the new one supersedes it.
+          gh pr list --search "head:manifest/${{ matrix.tag }}-" --state open --json number -q '.[].number' \
+            | xargs -r -n1 gh pr close --delete-branch --comment "Superseded by a newer GovCMS build."
+          branch="manifest/${{ matrix.tag }}-$(date +%Y%m%d)"
+          git config user.name  "govcms-manifest-bot"
+          git config user.email "govcms-manifest-bot@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add govcms/manifests
+          git commit -m "GovCMS ${{ matrix.tag }}: $(jq -r '"\(.govcms_version) / core \(.drupal_core)"' govcms/manifests/${{ matrix.tag }}/meta.json)"
+          git push -u origin "$branch"
+          { echo '```'; cat /tmp/report.txt; echo '```'; } > /tmp/body.md
+          gh pr create --title "GovCMS ${{ matrix.tag }} manifest update" --body-file /tmp/body.md

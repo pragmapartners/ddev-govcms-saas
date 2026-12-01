@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+#ddev-generated
+## Description: Run GovCMS Shipshape validation. Pass --include-db to check the database too.
+## Usage: govcms-shipshape [--include-db]
+## Example: ddev govcms-shipshape --include-db
+set -euo pipefail
+exclude_db="--exclude-db"
+if [ "${1:-}" = "--include-db" ]; then exclude_db=""; shift; fi
+cd /app
+shipshape run -f /app/vendor/govcms/scaffold-tooling/shipshape.yml $exclude_db --error-code . "$@"

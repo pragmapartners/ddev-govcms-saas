@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+#ddev-generated
+## Description: Replace the local database with GovCMS's nightly production snapshot (MARIADB_DATA_IMAGE in .env)
+## Usage: govcms-pull-db [--force] [--no-snapshot]
+## Example: ddev govcms-pull-db
+## Example: ddev govcms-pull-db --force
+## Flags: [{"Name":"force","Usage":"Import even if the nightly image hasn't changed since the last pull"},{"Name":"no-snapshot","Usage":"Skip the ddev snapshot taken before importing"}]
+set -euo pipefail
+cd "$DDEV_APPROOT"
+
+force=false snapshot=true
+for arg in "$@"; do
+  case "$arg" in
+    --force) force=true ;;
+    --no-snapshot) snapshot=false ;;
+    *) echo "Unknown option: $arg" >&2; exit 2 ;;
+  esac
+done
+
+img="$(grep -E '^MARIADB_DATA_IMAGE=' .env 2>/dev/null | tail -1 | cut -d= -f2- | tr -d '"' || true)"
+[ -n "$img" ] || { echo "MARIADB_DATA_IMAGE is not set in .env" >&2; exit 1; }
+
+state_dir="$DDEV_APPROOT/.ddev/.downloads"
+digest_file="$state_dir/govcms-db.digest"
+dump="$state_dir/govcms-db.sql.gz"
+mkdir -p "$state_dir"
+
+# 1. Pull last night's image. The GovCMS registry needs a one-off docker login.
+echo "Pulling $img"
+if ! docker pull --platform linux/amd64 -q "$img" >/dev/null; then
+  echo "Pull failed. Log in first with a GitLab token that can read the registry:" >&2
+  echo "  docker login gitlab-registry-production.govcms.amazee.io" >&2
+  exit 1
+fi
+
+# 2. Skip if this is the same snapshot we imported last time.
+digest="$(docker image inspect --format '{{if .RepoDigests}}{{index .RepoDigests 0}}{{end}}' "$img")"
+if [ "$force" = false ] && [ -n "$digest" ] && [ "$(cat "$digest_file" 2>/dev/null)" = "$digest" ]; then
+  echo "Nightly snapshot unchanged since your last pull. Nothing to do (use --force to re-import)."
+  exit 0
+fi
+
+# 3. Snapshot the current local database so it can be restored.
+if [ "$snapshot" = true ]; then
+  name="before-govcms-pull-$(date +%Y%m%d-%H%M%S)"
+  echo "Snapshotting current database as $name (restore with: ddev snapshot restore $name)"
+  ddev snapshot --name "$name" >/dev/null
+fi
+
+# 4. Start a throwaway container from the image and dump it.
+cid="$(docker run -d --platform linux/amd64 "$img")"
+trap 'docker rm -f "$cid" >/dev/null 2>&1 || true' EXIT
+
+printf "Waiting for MariaDB (emulated on Apple Silicon, can take a minute)"
+ready=false
+for _ in $(seq 1 90); do
+  if docker exec "$cid" mysqladmin -udrupal -pdrupal ping >/dev/null 2>&1; then ready=true; break; fi
+  printf "."; sleep 2
+done; echo
+[ "$ready" = true ] || { echo "MariaDB didn't start in the snapshot container." >&2; exit 1; }
+
+echo "Dumping"
+docker exec "$cid" mysqldump -udrupal -pdrupal --single-transaction --quick drupal | gzip > "$dump"
+
+# 5. Replace the DDEV database.
+ddev import-db --file="$dump"
+ddev drush cr
+[ -n "$digest" ] && echo "$digest" > "$digest_file"
+
+echo
+echo "Imported the nightly production snapshot."
+echo "Next: ddev govcms-deploy  (applies this branch's config and database updates)"

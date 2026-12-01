@@ -1,0 +1,8 @@
+#ddev-generated
+# GovCMS tooling hard-codes /app (drush alias, govcms-* scripts, behat config).
+# Point it at the generated codebase so those paths work unchanged.
+RUN ln -sfn /var/www/html/.govcms /app
+
+# Shipshape: the same audit binary GovCMS bakes into its CLI image.
+# Keep the version in step with SHIPSHAPE_VERSION in govCMS/lagoon .env.default.
+COPY --from=ghcr.io/salsadigitalauorg/shipshape:1.0.0-alpha.1.5.2 /usr/local/bin/shipshape /usr/local/bin/shipshape

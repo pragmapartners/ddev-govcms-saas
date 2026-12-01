@@ -1,0 +1,29 @@
+name: govcms-saas
+
+# Files copied into the project's .ddev/ folder. Each carries #ddev-generated
+# so `ddev add-on get` can update or remove it safely.
+project_files:
+  - config.govcms.yaml
+  - web-build/Dockerfile.govcms
+  - govcms/build.sh
+  - govcms/settings.local.php
+  - govcms/tests
+  - govcms/manifests
+  - commands/web/govcms-build
+  - commands/web/govcms-deploy
+  - commands/web/govcms-lint
+  - commands/web/govcms-test-behat
+  - commands/web/govcms-test-phpunit
+  - commands/web/govcms-shipshape
+  - commands/host/govcms-pull-db
+  - commands/host/govcms-parity
+
+ddev_version_constraint: '>= v1.24.0'
+
+post_install_actions:
+  - |
+    #ddev-description:Keep the generated GovCMS codebase out of git (without touching the repo's .gitignore)
+    cd "$DDEV_APPROOT"
+    if [ -d .git ]; then
+      grep -qxF '/.govcms/' .git/info/exclude 2>/dev/null || echo '/.govcms/' >> .git/info/exclude
+    fi

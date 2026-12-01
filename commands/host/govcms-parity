@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+#ddev-generated
+## Description: Compare DDEV's PHP version and extensions with the pinned GovCMS image
+## Usage: govcms-parity
+## Example: ddev govcms-parity
+set -euo pipefail
+cd "$DDEV_APPROOT"
+tag="$(grep -E '^GOVCMS_IMAGE_VERSION=' .env 2>/dev/null | tail -1 | cut -d= -f2- | tr -d '"' || true)"
+[ -n "$tag" ] || tag="$(grep -E '^version:' .version.yml | awk '{print $2}').x-latest"
+M=".ddev/govcms/manifests/$tag"
+
+want_php="$(jq -r .php_version "$M/meta.json")"
+have_php="$(ddev exec php -r 'echo PHP_VERSION;')"
+echo "PHP: image $want_php, DDEV $have_php"
+
+# Known, accepted gaps. brotli comes from Lagoon's base image; Drupal doesn't use it.
+KNOWN_GAPS="brotli"
+
+missing="$(comm -23 <(sort -u "$M/php-modules.txt") <(ddev exec php -m | grep -v '^\[' | grep -v '^$' | sort -u) \
+  | grep -vxF -f <(printf '%s\n' $KNOWN_GAPS) || true)"
+for gap in $KNOWN_GAPS; do echo "Known gap (accepted): $gap"; done
+if [ -z "$missing" ]; then
+  echo "Extensions: DDEV has everything the image has."
+else
+  echo "Extensions missing in DDEV (add to webimage_extra_packages):"
+  printf '  %s\n' $missing
+  exit 1
+fi
