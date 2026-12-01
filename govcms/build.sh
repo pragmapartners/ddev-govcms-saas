@@ -35,7 +35,12 @@ if [ -f "$ROOT/custom/composer/composer.json" ] \
 fi
 
 # Rebuild when the manifest (or, for SaaS+, the project's extra packages) changes.
-want="$(cat "$M/composer.lock" "$ROOT"/custom/composer/*.json 2>/dev/null | sha256sum | cut -c1-16)"
+# SaaS projects have no custom/composer/ (scaffold-init deletes it), so the glob
+# must be allowed to match nothing; a failing cat here would kill the script silently.
+shopt -s nullglob
+extra=("$ROOT"/custom/composer/*.json)
+shopt -u nullglob
+want="$(cat "$M/composer.lock" ${extra[@]+"${extra[@]}"} | sha256sum | cut -c1-16)"
 if [ "${1:-}" = "--if-needed" ] && [ "$(cat "$APP/.manifest" 2>/dev/null)" = "$want" ]; then
   exit 0
 fi
@@ -69,7 +74,12 @@ fi
 
 # 3. Platform modules GovCMS drops into sites/all/modules (not Composer packages).
 mkdir -p "$APP/web/sites/all"
-rsync -a --delete "$M/web/sites/all/modules/" "$APP/web/sites/all/modules/"
+# Git doesn't keep empty dirs, so the manifest may have none; clear any stale copy.
+if [ -d "$M/web/sites/all/modules" ]; then
+  rsync -a --delete "$M/web/sites/all/modules/" "$APP/web/sites/all/modules/"
+else
+  rm -rf "$APP/web/sites/all/modules"
+fi
 
 # 4. The project's own code, linked where the SaaS Dockerfile copies it.
 ln -sfn ../../../themes   "$APP/web/themes/custom"
